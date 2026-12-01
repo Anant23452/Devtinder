@@ -21,7 +21,7 @@ const requestSlice = createSlice({
     },
 
     // 3. clearRequests: Resets the requests state (e.g., on logout)
-    clearRequests: (state, action) => {
+    clearRequests: () => {
       return null;
     },
   },

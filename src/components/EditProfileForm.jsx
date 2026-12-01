@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import axios, { getApiErrorMessage } from "../utils/api";
 import { useDispatch } from "react-redux";
 import { BASE_URL } from "../utils/constant";
 import { addUser } from "../utils/userSlice";
@@ -56,8 +56,7 @@ function EditProfileForm({ user }) {
         setShowToast(false);
       }, 3000);
     } catch (err) {
-      console.error("Save profile error:", err);
-      setError(err?.response?.data || "Failed to update profile. Please check your data.");
+      setError(getApiErrorMessage(err, "Failed to update profile. Please check your data."));
     } finally {
       setIsSaving(false);
     }

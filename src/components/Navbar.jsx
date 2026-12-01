@@ -1,7 +1,7 @@
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { removeUser } from "../utils/userSlice";
-import axios from "axios";
+import axios from "../utils/api";
 import { BASE_URL } from "../utils/constant";
 import { Link } from 'react-router';
 
@@ -23,8 +23,8 @@ const Navbar = () => {
       dispatch(removeUser());
       // Redirect to login page
       navigate("/login");
-    } catch (err) {
-      console.error("Logout failed:", err);
+    } catch {
+      console.error("Logout failed. Please try again.");
     }
   };
 

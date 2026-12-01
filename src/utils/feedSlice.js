@@ -21,7 +21,7 @@ const feedSlice = createSlice({
     },
 
     // 3. removeFeed: Clears the entire feed (e.g. on logout)
-    removeFeed: (state, action) => {
+    removeFeed: () => {
       return null;
     },
   },

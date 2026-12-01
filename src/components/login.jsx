@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { addUser } from "../utils/userSlice";
 import { useNavigate } from "react-router";
-import axios from "axios";
+import axios, { getApiErrorMessage } from "../utils/api";
 import { BASE_URL } from "../utils/constant";
 
 export default function Login() {
@@ -21,7 +21,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
 
   const dispatch = useDispatch();
-  const useNavigateHook = useNavigate();
+  const navigate = useNavigate();
 
   // 4. Unified submit handler for both Login and Signup
   const handleSubmit = async (e) => {
@@ -47,7 +47,7 @@ export default function Login() {
         // For /login, user object is directly in response.data
         const userData = response.data;
         dispatch(addUser(userData));
-        useNavigateHook("/");
+        navigate("/");
       } else {
         // --- SIGNUP FLOW ---
         // NOTE: Backend expects firstName & lastName (camelCase)
@@ -68,12 +68,11 @@ export default function Login() {
         const userData = response.data?.data || response.data;
         setSuccess("Account created successfully! 🎉");
         dispatch(addUser(userData));
-        useNavigateHook("/");
+        navigate("/");
       }
     } catch (err) {
       // Extract error message sent by backend (e.g. "Invalid credentials", "Password not strong")
-      setError(err?.response?.data || err.message);
-      console.error("Auth failed:", err);
+      setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -134,6 +133,7 @@ export default function Login() {
                   placeholder="e.g. Sharma"
                   value={lastname}
                   onChange={(e) => setLastname(e.target.value)}
+                  required
                   className="input input-bordered w-full rounded-xl"
                 />
               </div>

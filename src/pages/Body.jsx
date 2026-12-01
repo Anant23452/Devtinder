@@ -3,8 +3,8 @@ import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { Outlet, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
-import { addUser } from '../utils/userSlice'
-import axios from 'axios'
+import { addUser, removeUser } from '../utils/userSlice'
+import axios, { setUnauthorizedHandler } from '../utils/api'
 import { BASE_URL } from '../utils/constant'
 
 
@@ -13,28 +13,26 @@ function Body() {
   const navigate = useNavigate();
   const user = useSelector((store) => store.user);
 
-  const fetchUser = async () => {
-    // If user is already loaded in Redux, no need to refetch
-    if (user) return;
-
-    try {
-      const response = await axios.get(`${BASE_URL}/profile/view`, {
-        withCredentials: true, // Send JWT cookie to backend
-      });
-
-      // Restore user in Redux store!
-      dispatch(addUser(response.data));
-    } catch (err) {
-      console.error("Failed to fetch user profile:", err);
-      if (err?.response?.status === 401 || err.status === 401) {
-        navigate("/login");
-      }
-    }
-  };
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      dispatch(removeUser());
+      navigate("/login", { replace: true });
+    });
+    return () => setUnauthorizedHandler(undefined);
+  }, [dispatch, navigate]);
 
   useEffect(() => {
-    fetchUser();
-  }, []);
+    if (user) return;
+    const controller = new AbortController();
+    axios.get(`${BASE_URL}/profile/view`, { signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) dispatch(addUser(response.data)); })
+      .catch((error) => {
+        if (!controller.signal.aborted && error.response?.status !== 401) {
+          console.error("Unable to restore the session.");
+        }
+      });
+    return () => controller.abort();
+  }, [dispatch, user]);
 
   return (
     <>

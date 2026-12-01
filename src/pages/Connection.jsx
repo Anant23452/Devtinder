@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import axios from "../utils/api";
 import { useDispatch, useSelector } from "react-redux";
 import { BASE_URL } from "../utils/constant";
 import { addConnection } from "../utils/connectionSlice";
@@ -14,33 +14,17 @@ export default function Connection() {
   // 3. useDispatch: Send actions to store data into Redux
   const dispatch = useDispatch();
 
-  // 4. fetchConnections: Calls the backend GET /user/connections API
-  const fetchConnections = async () => {
-    // If we already have the connections cached in Redux, no need to call API again
-    if (connections) return;
-
-    try {
-      // NOTE: Backend route is "/user/connections" (requires JWT cookie via withCredentials: true)
-      const res = await axios.get(`${BASE_URL}/user/connections`, {
-        withCredentials: true,
-      });
-
-      // Backend sends: res.json({ data: [...] })
-      // So res.data.data is the array of connected user profiles
-      dispatch(addConnection(res.data?.data || []));
-    } catch (err) {
-      console.error("Error fetching connections:", err);
-      setError(err?.response?.data || "Failed to load connections.");
-    }
-  };
-
-  // 5. useEffect: Automatically runs fetchConnections once when this page loads
   useEffect(() => {
-    fetchConnections();
-  }, []);
+    if (connections) return;
+    const controller = new AbortController();
+    axios.get(`${BASE_URL}/user/connections`, { signal: controller.signal })
+      .then((res) => { if (!controller.signal.aborted) dispatch(addConnection(res.data?.data || [])); })
+      .catch(() => { if (!controller.signal.aborted) setError("Failed to load this page. Please try again."); });
+    return () => controller.abort();
+  }, [connections, dispatch]);
 
   // 6. LOADING STATE: connections is null while network request is in flight
-  if (connections === null) {
+  if (connections === null && !error) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
         <span className="loading loading-spinner loading-lg text-primary"></span>
@@ -68,7 +52,7 @@ export default function Connection() {
       )}
 
       {/* 7. EMPTY STATE: If you have no accepted connections yet */}
-      {connections.length === 0 ? (
+      {(connections || []).length === 0 ? (
         <div className="card bg-base-200 border border-base-300 shadow-xl rounded-3xl p-10 text-center flex flex-col items-center">
           <div className="text-6xl mb-4">🔍</div>
           <h2 className="text-2xl font-bold text-base-content mb-2">
@@ -84,7 +68,7 @@ export default function Connection() {
       ) : (
         /* 8. LIST OF CONNECTIONS */
         <div className="space-y-4">
-          {connections.map((dev) => {
+          {(connections || []).map((dev) => {
             const { _id, firstName, lastName, photoUrl, age, gender, about, skills } = dev;
 
             return (

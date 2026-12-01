@@ -11,7 +11,7 @@ const connectionSlice = createSlice({
       return action.payload;
     },
     // Action 2: removeConnection -> Resets connection list (e.g., on logout)
-    removeConnection: (state, action) => {
+    removeConnection: () => {
       return null;
     },
   },

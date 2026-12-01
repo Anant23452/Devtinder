@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import axios, { getApiErrorMessage } from "../utils/api";
 import { useDispatch, useSelector } from "react-redux";
 import { BASE_URL } from "../utils/constant";
 import { addRequest, removeRequest } from "../utils/requestSlice";
@@ -14,25 +14,14 @@ export default function Request() {
   // 3. useDispatch: Send actions to update the Redux store
   const dispatch = useDispatch();
 
-  // 4. fetchRequests: Calls the backend to get all pending received requests
-  const fetchRequests = async () => {
-    // Avoid re-fetching if data is already cached in Redux
+  useEffect(() => {
     if (requests) return;
-
-    try {
-      // NOTE: Backend route is "/user/requests/received" with withCredentials: true
-      const res = await axios.get(`${BASE_URL}/user/requests/received`, {
-        withCredentials: true,
-      });
-
-      // Backend sends: res.json({ message: "...", data: connectionRequests })
-      // Each item in data has: { _id, fromUserId: { firstName, photoUrl, ... }, status: "interested" }
-      dispatch(addRequest(res.data?.data || []));
-    } catch (err) {
-      console.error("Error fetching requests:", err);
-      setError(err?.response?.data || "Failed to load connection requests.");
-    }
-  };
+    const controller = new AbortController();
+    axios.get(`${BASE_URL}/user/requests/received`, { signal: controller.signal })
+      .then((res) => { if (!controller.signal.aborted) dispatch(addRequest(res.data?.data || [])); })
+      .catch(() => { if (!controller.signal.aborted) setError("Failed to load this page. Please try again."); });
+    return () => controller.abort();
+  }, [requests, dispatch]);
 
   // 5. reviewRequest: Calls the backend to Accept or Reject a request
   const reviewRequest = async (status, requestId) => {
@@ -47,18 +36,12 @@ export default function Request() {
       // Once successfully accepted or rejected, remove it from Redux so it disappears from UI
       dispatch(removeRequest(requestId));
     } catch (err) {
-      console.error(`Failed to ${status} request:`, err);
+      setError(getApiErrorMessage(err, "Unable to review this request. Please try again."));
     }
   };
 
-  // 6. useEffect: Runs fetchRequests once on component mount
-  // Empty dependency array [] prevents infinite loop!
-  useEffect(() => {
-    fetchRequests();
-  }, []);
-
   // 7. LOADING STATE: Shown while requests === null (fetching in progress)
-  if (requests === null) {
+  if (requests === null && !error) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
         <span className="loading loading-spinner loading-lg text-primary"></span>
@@ -86,7 +69,7 @@ export default function Request() {
       )}
 
       {/* 8. EMPTY STATE: Shown when there are 0 pending requests */}
-      {requests.length === 0 ? (
+      {(requests || []).length === 0 ? (
         <div className="card bg-base-200 border border-base-300 shadow-xl rounded-3xl p-10 text-center flex flex-col items-center">
           <div className="text-6xl mb-4">🎉</div>
           <h2 className="text-2xl font-bold text-base-content mb-2">
@@ -102,7 +85,7 @@ export default function Request() {
       ) : (
         /* 9. LIST OF INCOMING REQUESTS */
         <div className="space-y-4">
-          {requests.map((request) => {
+          {(requests || []).map((request) => {
             // fromUserId is the populated developer profile who sent the request
             const { _id: requestId, fromUserId } = request;
 

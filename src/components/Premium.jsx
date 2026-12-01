@@ -15,7 +15,7 @@ const PREMIUM_PLANS = [
       "Unlimited chat with matches",
       "3-month membership validity",
     ],
-    buttonLabel: "Buy Silver",
+    buttonLabel: "Preview Silver",
     cardBorderClass: "border-slate-500/60",
     badgeClass: "badge-ghost border-slate-400/50 text-slate-200",
     checkColorClass: "text-slate-300",
@@ -28,7 +28,7 @@ const PREMIUM_PLANS = [
     tagline: "Maximum visibility and unlimited reach",
     price: "₹699",
     duration: "6 months",
-    badge: "Most Popular",
+    badge: "Planned",
     features: [
       "Infinite connection requests per day",
       "Gold Verified Developer badge",
@@ -36,7 +36,7 @@ const PREMIUM_PLANS = [
       "Priority profile boost in Feed",
       "6-month membership validity",
     ],
-    buttonLabel: "Buy Gold",
+    buttonLabel: "Preview Gold",
     cardBorderClass: "border-amber-400/80 shadow-2xl shadow-amber-950/30",
     badgeClass: "bg-amber-400/20 border-amber-300/60 text-amber-200",
     checkColorClass: "text-amber-300",
@@ -69,11 +69,11 @@ function Premium() {
             DevTinder VIP
           </span>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-50">
-            Upgrade to Premium
+            Premium preview
           </h1>
           <p className="mt-3 text-base text-slate-300">
-            Unlock verified status, more daily connection requests, and faster
-            matches across the developer community.
+            Explore the planned membership experience. Prices and benefits are
+            illustrative; checkout and paid memberships are not available in this demo.
           </p>
         </header>
 
@@ -86,8 +86,8 @@ function Premium() {
             >
               <span>
                 Selected <strong>{selectedPlan.name} Plan</strong> (
-                {selectedPlan.price} / {selectedPlan.duration}) — ready to
-                connect payment checkout.
+                {selectedPlan.price} / {selectedPlan.duration}). This is a preview;
+                no payment has been taken and no membership is activated.
               </span>
             </div>
           )}

@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "../utils/api";
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { BASE_URL } from "../utils/constant";
@@ -12,30 +12,14 @@ function Feed() {
   // 2. useDispatch: Gives us the dispatch function to send actions into Redux
   const dispatch = useDispatch();
 
-  // 3. getFeed: Async function that calls the backend API to fetch developers
-  const getFeed = async () => {
-    // If we already have developers cached in Redux, skip fetching again
-    if (feed) return;
-
-    try {
-      // NOTE: withCredentials: true is REQUIRED so the browser sends our JWT login cookie!
-      const res = await axios.get(`${BASE_URL}/feed`, {
-        withCredentials: true,
-      });
-
-      // The backend returns { data: [user1, user2, ...] }
-      // So res.data.data is the actual array of users!
-      dispatch(addFeed(res.data?.data || []));
-    } catch (err) {
-      console.error("Error fetching feed:", err);
-    }
-  };
-
-  // 4. useEffect: Runs once when this component mounts onto the screen
-  // Without this, getFeed() would NEVER be called!
   useEffect(() => {
-    getFeed();
-  }, []);
+    if (feed) return;
+    const controller = new AbortController();
+    axios.get(`${BASE_URL}/feed`, { signal: controller.signal })
+      .then((res) => { if (!controller.signal.aborted) dispatch(addFeed(res.data?.data || [])); })
+      .catch(() => { if (!controller.signal.aborted) console.error("Unable to load the feed."); });
+    return () => controller.abort();
+  }, [dispatch, feed]);
 
   // 5. handleSendRequest: Sends an "interested" or "ignored" connection request to the backend
   const handleSendRequest = async (status, toUserId) => {
@@ -48,8 +32,8 @@ function Feed() {
 
       // Once sent, remove that user from our Redux feed so the next card appears!
       dispatch(removeUserFromFeed(toUserId));
-    } catch (err) {
-      console.error("Failed to send request:", err);
+    } catch {
+      console.error("Failed to send the connection request. Please try again.");
     }
   };
 
